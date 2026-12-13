@@ -4,6 +4,7 @@
 import type { Equipment } from "../types";
 import { loadItems, saveItems } from "../data/store";
 import {
+  MAX_BORROW,
   listAvailable,
   borrowItem,
   returnItem,
@@ -20,6 +21,7 @@ const summary = document.querySelector("#summary");
 const message = document.querySelector("#message");
 const form = document.querySelector("#add-form");
 const nameInput = document.querySelector("#new-name");
+const searchInput = document.querySelector("#search");
 
 if (!(list instanceof HTMLUListElement)) throw new Error('ไม่พบ <ul id="equipment-list">');
 if (!(summary instanceof HTMLParagraphElement)) throw new Error('ไม่พบ <p id="summary">');
@@ -39,8 +41,9 @@ const showMessage = (text: string, kind: "error" | "info" = "error"): void => {
 
 // ---------- CP5 render ----------
 const render = (current: readonly Equipment[]): void => {
-  const availableCount = listAvailable(current).length;
-  summary.textContent = `มีอุปกรณ์ ${current.length} รายการ · ว่าง ${availableCount}`;
+  const availableCount = listAvailable(items).length;
+  const myCount = items.filter((item) => item.borrowedBy === USER_ID).length;
+  summary.textContent = `มีอุปกรณ์ ${items.length} รายการ · ว่าง ${availableCount} · ${USER_ID}ยืมอยู่ ${myCount}/${MAX_BORROW} ชิ้น`;
 
   list.replaceChildren();
 
@@ -74,13 +77,32 @@ const render = (current: readonly Equipment[]): void => {
   }
 };
 
+// กรองรายการตามช่องค้นหาแล้วส่งไป render
+const renderFiltered = (): void => {
+  const keyword =
+    searchInput instanceof HTMLInputElement
+      ? searchInput.value.trim().toLowerCase()
+      : "";
+  const shown =
+    keyword === ""
+      ? items
+      : items.filter((item) => item.name.toLowerCase().includes(keyword));
+  render(shown);
+};
+
 // ---------- CP6 event ----------
+if (searchInput instanceof HTMLInputElement) {
+  searchInput.addEventListener("input", () => {
+    renderFiltered();
+  });
+}
+
 form.addEventListener("submit", (event) => {
   event.preventDefault();
   try {
     items = addItem(items, nameInput.value);
     saveItems(items);
-    render(items);
+    renderFiltered();
     nameInput.value = "";
     showMessage("");
   } catch (err) {
@@ -107,12 +129,12 @@ list.addEventListener("click", (event) => {
     }
 
     saveItems(items);
-    render(items);
+    renderFiltered();
     showMessage("");
   } catch (err) {
     showMessage(err instanceof Error ? err.message : "เกิดข้อผิดพลาด");
   }
 });
 
-render(items);
+renderFiltered();
 showMessage(`ยืมในชื่อ ${USER_ID}`, "info");

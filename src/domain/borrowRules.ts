@@ -71,6 +71,21 @@ export function returnItem(items: readonly Equipment[], id: number): Equipment[]
   );
 }
 
+/** คืน array ใหม่ที่ไม่มีอุปกรณ์ id นี้ */
+export function removeItem(items: readonly Equipment[], id: number): Equipment[] {
+  return items.filter((item) => item.id !== id);
+}
+
+// ---------- Bonus: วันคืน ----------
+
+/** คืนวันที่ครบกำหนดคืน โดยสร้าง Date ใหม่ (ไม่แก้ไข start ที่รับเข้ามา) */
+export function calculateDueDate(start: Date, days: number): Date {
+  const due = new Date(start.getTime());
+  due.setDate(due.getDate() + days);
+  return due;
+}
+
+
 // ---------- CP4 ----------
 
 /**
@@ -91,10 +106,4 @@ export function addItem(items: readonly Equipment[], name: string): Equipment[] 
     status: "available",
   };
   return [...items, newItem];
-}
-
-// ตัวช่วยของ Starter Kit: ฟังก์ชันที่ยังไม่ได้เขียนจะ throw ข้อความนี้ให้เห็นในผลเทส
-// เขียนครบทุกฟังก์ชันแล้ว typecheck จะเตือนว่า 'todo' ไม่ได้ใช้ ให้ลบฟังก์ชันนี้ทิ้ง
-export function removeItem(items: readonly Equipment[], id: number): Equipment[] {
-  return items.filter((item) => item.id !== id);
 }
