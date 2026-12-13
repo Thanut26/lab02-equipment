@@ -21,7 +21,7 @@ function countHeld(items: readonly Equipment[], userId: string): number {
 
 /** คืนเฉพาะอุปกรณ์ที่ status เป็น "available" */
 export function listAvailable(items: readonly Equipment[]): Equipment[] {
-  return todo("CP2 listAvailable", items);
+  return items.filter((item) => item.status === "available");
 }
 
 /**
@@ -32,7 +32,11 @@ export function listAvailable(items: readonly Equipment[]): Equipment[] {
  * ไม่ผ่านข้อไหนให้ return false (ไม่ต้อง throw)
  */
 export function canBorrow(items: readonly Equipment[], id: number, userId: string): boolean {
-  return todo("CP2 canBorrow", items, id, userId, countHeld);
+  const item = items.find((i) => i.id === id);
+  if (!item) return false;
+  if (item.status !== "available") return false;
+  if (countHeld(items, userId) >= MAX_BORROW) return false;
+  return true;
 }
 
 // ---------- CP3 ----------
@@ -42,7 +46,12 @@ export function canBorrow(items: readonly Equipment[], id: number, userId: strin
  * ถ้า canBorrow เป็น false ให้ throw
  */
 export function borrowItem(items: readonly Equipment[], id: number, userId: string): Equipment[] {
-  return todo("CP3 borrowItem", items, id, userId);
+  if (!canBorrow(items, id, userId)) {
+    throw new Error("ไม่สามารถยืมอุปกรณ์รายการนี้ได้");
+  }
+  return items.map((item) =>
+    item.id === id ? { ...item, status: "borrowed", borrowedBy: userId } : item
+  );
 }
 
 /**
@@ -50,7 +59,16 @@ export function borrowItem(items: readonly Equipment[], id: number, userId: stri
  * ถ้าไม่มี id นี้ หรือชิ้นนั้นไม่ได้ถูกยืมอยู่ ให้ throw
  */
 export function returnItem(items: readonly Equipment[], id: number): Equipment[] {
-  return todo("CP3 returnItem", items, id);
+  const item = items.find((i) => i.id === id);
+  if (!item) {
+    throw new Error("ไม่พบอุปกรณ์ที่ต้องการคืน");
+  }
+  if (item.status !== "borrowed") {
+    throw new Error("อุปกรณ์นี้ไม่ได้ถูกยืมอยู่");
+  }
+  return items.map((i) =>
+    i.id === id ? { id: i.id, name: i.name, status: "available" } : i
+  );
 }
 
 // ---------- CP4 ----------
@@ -62,16 +80,21 @@ export function returnItem(items: readonly Equipment[], id: number): Equipment[]
  *   ระวัง: items.length + 1 ได้ id ซ้ำ หลังลบรายการกลางออก
  */
 export function addItem(items: readonly Equipment[], name: string): Equipment[] {
-  return todo("CP4 addItem", items, name);
-}
-
-/** คืน array ใหม่ที่ไม่มีอุปกรณ์ id นี้ */
-export function removeItem(items: readonly Equipment[], id: number): Equipment[] {
-  return todo("CP4 removeItem", items, id);
+  const trimmedName = name.trim();
+  if (trimmedName === "") {
+    throw new Error("กรุณาระบุชื่ออุปกรณ์");
+  }
+  const nextId = Math.max(0, ...items.map((i) => i.id)) + 1;
+  const newItem: Equipment = {
+    id: nextId,
+    name: trimmedName,
+    status: "available",
+  };
+  return [...items, newItem];
 }
 
 // ตัวช่วยของ Starter Kit: ฟังก์ชันที่ยังไม่ได้เขียนจะ throw ข้อความนี้ให้เห็นในผลเทส
 // เขียนครบทุกฟังก์ชันแล้ว typecheck จะเตือนว่า 'todo' ไม่ได้ใช้ ให้ลบฟังก์ชันนี้ทิ้ง
-function todo(task: string, ..._unused: unknown[]): never {
-  throw new Error(`ยังไม่ได้เขียน ${task}`);
+export function removeItem(items: readonly Equipment[], id: number): Equipment[] {
+  return items.filter((item) => item.id !== id);
 }
